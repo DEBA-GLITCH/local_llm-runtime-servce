@@ -1,0 +1,35 @@
+sequenceDiagram
+  participant C as Client
+  participant S as swr-server
+  participant Q as GenerationQueue
+  participant M as ModelManager
+  participant B as Backend/Worker
+
+  C->>S: POST /v1/chat/completions
+  S->>S: validate request / reject unsupported fields
+  S->>Q: acquire slot
+  alt queue full
+    Q-->>S: QueueFull
+    S-->>C: 429 rate_limit_error
+  else slot acquired
+    Q-->>S: permit
+    S->>M: resolve + validate + plan
+    M-->>S: ResolvedModel or error
+    S->>B: load if needed
+    S->>B: generate(request, cancel)
+    alt stream=false
+      B-->>S: GenerationResult
+      S-->>C: chat.completion JSON
+    else stream=true
+      loop tokens
+        B-->>S: token
+        S-->>C: SSE data: chunk
+      end
+      B-->>S: done
+      S-->>C: SSE final chunk + data: [DONE]
+    end
+  end
+  opt client disconnect
+    C--xS: disconnect
+    S->>B: cancel token
+  end

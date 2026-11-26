@@ -1,0 +1,8 @@
+/target
+**/*.rs.bk
+*.gguf
+*.safetensors
+.env
+.DS_Store
+.idea/
+.opencode

@@ -1,0 +1,19 @@
+flowchart TD
+  A[ModelMeta + file_size + HwInfo + overrides] --> B{metadata has KV shape?}
+  B -- no --> C[n_gpu_layers=0, est_kv=0, CPU-only, reason: missing metadata]
+  B -- yes --> D[est_kv = 2 * n * ctx * kv_heads * head_dim * 2]
+  D --> E[est_weights=file_size, overhead=max(10%,512MiB)]
+  E --> F{usable VRAM?}
+  F -- no --> G[CPU-only]
+  F -- yes --> H[layers = floor((vram_free-kv-overhead)/per_layer)]
+  H --> I{layers >= block_count?}
+  I -- yes --> J[Full]
+  I -- partial --> K[Partial]
+  I -- none --> G
+  C --> L[apply overrides]
+  G --> L
+  J --> L
+  K --> L
+  L --> M{RAM enough for CPU-side weights+overhead+cpu-kv?}
+  M -- yes --> N[return Plan with fit/reasons]
+  M -- no --> O[fits=No, suggest smaller ctx or more quantized model]

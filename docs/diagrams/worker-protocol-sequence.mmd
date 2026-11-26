@@ -1,0 +1,32 @@
+sequenceDiagram
+  participant P as Parent (WorkerHandle)
+  participant W as swatantra-worker
+  participant E as Engine (llama.cpp or fake)
+
+  P->>W: spawn process
+  W-->>P: ready {protocol_version}
+  P->>W: load {path,n_gpu_layers,ctx,threads}
+  W->>E: load
+  E-->>W: ModelInfo
+  W-->>P: loaded {info}
+
+  P->>W: generate {id,prompt/messages,sampling}
+  loop decode
+    W->>E: generate/step
+    E-->>W: token piece
+    W-->>P: token {id,text}
+  end
+  W-->>P: done {id,finish_reason,usage,timings}
+
+  opt cancel
+    P->>W: cancel {id}
+    W-->>P: done {id,finish_reason=cancelled,...}
+  end
+
+  opt worker crash
+    W--xP: process dies
+    P->>W: respawn
+    W-->>P: ready
+    P->>W: load(last request)
+    W-->>P: loaded
+  end

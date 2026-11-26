@@ -1,0 +1,19 @@
+flowchart TD
+  U[User / Client] --> CLI[swatantra-cli]
+  U --> HTTP[HTTP client]
+  CLI --> SRV[swr-server]
+  HTTP --> SRV
+  CLI --> DET[detect]
+  CLI --> REG[swr-registry]
+  CLI --> PLAN[swr-planner]
+  SRV --> REG
+  SRV --> PLAN
+  SRV --> Q[bounded FIFO queue]
+  Q --> BE[LlamaCppBackend / WorkerHandle]
+  BE -->|NDJSON stdio| W[swatantra-worker]
+  W --> LC[llama.cpp via llama-cpp-bindings]
+  REG --> GGUF[swr-gguf parser]
+  PLAN --> HW[swr-hw detect]
+  PLAN --> GGUF
+  FAKE[swr-backend-fake] -. tests .-> SRV
+  FAKE -. tests .-> CLI
