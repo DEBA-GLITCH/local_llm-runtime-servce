@@ -1,0 +1,38 @@
+[package]
+name = "swr-backend-llamacpp"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[features]
+default = ["openmp"]
+openmp = ["llama-cpp-backend/openmp"]
+cuda = ["llama-cpp-backend/cuda"]
+vulkan = ["llama-cpp-backend/vulkan"]
+metal = ["llama-cpp-backend/metal"]
+
+[[bin]]
+name = "swatantra-worker"
+path = "src/bin/swatantra-worker.rs"
+
+[dependencies]
+encoding_rs = { workspace = true }
+llama-cpp-backend = "=0.35.0"
+llama-cpp-bindings-types = "=0.35.0"
+llama-cpp-chat = "=0.35.0"
+llama-cpp-context = "=0.35.0"
+llama-cpp-model = "=0.35.0"
+llama-cpp-params = "=0.35.0"
+llama-cpp-sampler = "=0.35.0"
+llguidance = "=1.8.0"
+serde = { workspace = true }
+serde_json = { workspace = true }
+swr-backend-fake = { workspace = true }
+swr-core = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
