@@ -1,0 +1,27 @@
+[package]
+name = "swr-server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+async-stream = { workspace = true }
+axum = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+swr-core = { workspace = true }
+swr-hw = { workspace = true }
+swr-planner = { workspace = true }
+swr-registry = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+
+[dev-dependencies]
+bytes = { workspace = true }
+http-body-util = { workspace = true }
+reqwest = { workspace = true }
+swr-backend-fake = { workspace = true }
+swr-gguf = { workspace = true }
+tempfile = { workspace = true }
+tower = { workspace = true }
