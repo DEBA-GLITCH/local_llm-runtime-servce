@@ -30,7 +30,7 @@ cargo build --workspace --release
 - `swr-backend-llamacpp/tests/worker_protocol.rs`: real worker binary in `SWATANTRA_FAKE_WORKER=1` mode; handshake/load/generate, cancel, kill -9 during generation reports error, next request respawns and reloads.
 - `apps/swatantra-cli/tests/cli.rs`: `detect --json`, model add/list/inspect/rm round-trip, plan estimate text, `chat --fake`, `serve --fake` health check. Each test uses isolated `SWATANTRA_HOME`.
 
-### Real-model e2e (not run here)
+### Real-model e2e (ran in this session)
 
 `crates/swr-backend-llamacpp/tests/real_model.rs` is `#[ignore]` and gated by `SWATANTRA_TEST_MODEL`:
 
@@ -39,12 +39,12 @@ SWATANTRA_TEST_MODEL=/absolute/path/to/model.gguf \
   cargo test -p swr-backend-llamacpp --test real_model -- --ignored --nocapture
 ```
 
-Not verified in this session: no GGUF model file available in the environment.
+Verified with a Qwen2.5 0.5B Instruct GGUF on CPU: the test loaded the model, tokenized the prompt, generated 16 tokens, and streamed pieces to the sink. The CLI and real HTTP server (non-stream + SSE) were also exercised against the same model. See `docs/STATUS.md` for the exact output.
 
 ## Not covered / gaps
 
-- Real llama.cpp load/generate on an actual GGUF model (env has no model file).
-- CUDA/Vulkan/Metal offload paths (no GPU in this environment; build uses default openmp feature only).
-- Long-context behavior, prompt formatting against real model templates, throughput/latency benchmarks.
+- GPU offload on CUDA/Vulkan/Metal (no GPU in this environment; build uses default openmp feature only).
+- Long-context behavior beyond ctx 4096, and architectures/quantizations other than the tested Qwen2.5 0.5B Instruct.
+- Throughput/latency benchmarks (timings are reported per request but are not benchmark claims).
 - Concurrent HTTP load beyond bounded-queue behavior.
 - Windows/macOS runtime behavior.

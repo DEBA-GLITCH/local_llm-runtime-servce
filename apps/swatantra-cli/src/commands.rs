@@ -56,11 +56,11 @@ pub fn model(args: ModelArgs) -> Result<()> {
                 .add(&add.path, add.name.as_deref(), add.copy, add.hash)
                 .with_context(|| format!("could not add {:?}", add.path))?;
             println!(
-                "added '{}' ({} bytes, {} tensors{})",
+                "added '{}' ({} bytes, {}{})",
                 entry.name,
                 entry.size,
                 entry.metadata.block_count.map_or_else(
-                    || "unknown".to_string(),
+                    || "unknown layers".to_string(),
                     |blocks| format!("{blocks} layers")
                 ),
                 if entry.copied { ", copied" } else { "" }

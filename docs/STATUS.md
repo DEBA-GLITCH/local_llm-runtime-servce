@@ -14,7 +14,7 @@ Honesty legend: `NOT STARTED | IMPLEMENTED (untested) | TESTED with FakeBackend 
 | Worker protocol (NDJSON, version handshake) | TESTED with FakeBackend | Real worker binary exercised in fake mode. |
 | Worker supervision (spawn, cancel, crash recovery, reload) | TESTED with FakeBackend | `kill -9` during generation produces error; next generation respawns and reloads last model. |
 | Fake backend | TESTED (unit) | Deterministic, cancel-aware, configurable delay/fail-next. |
-| llama.cpp real backend | IMPLEMENTED (untested with real model) | Compiles and is wired through worker/CLI/server. No real GGUF model available here; real-model e2e test is `#[ignore]` and was not run. |
+| llama.cpp real backend | TESTED with real model | Loaded Qwen2.5 0.5B Instruct GGUF (24 layers, 397 MB) on CPU; CLI chat, ignored real-model test, and HTTP non-stream + SSE all produced text. No GPU in this environment. |
 | HTTP `/health`, `/v1/models`, `/v1/chat/completions` non-stream | TESTED with FakeBackend | OpenAI-shaped response, auto-load through registry/planner. |
 | HTTP SSE streaming + `[DONE]` | TESTED with FakeBackend | Content chunks, final finish_reason/usage chunk, `[DONE]`. |
 | Queue full => 429 | TESTED with FakeBackend | `max_queue=0` allows one active request; second gets 429. |
@@ -72,13 +72,60 @@ Doc-tests: all 0 passed / 0 failed across workspace crates.
     Finished `release` profile [optimized] target(s) in 6m 13s
 ```
 
+### Real-model verification (ran in this session)
+
+Model: Qwen2.5 0.5B Instruct GGUF (Qwen2 architecture, 24 layers, embedding 896, 14 heads / 2 KV heads, 397,807,936 bytes), CPU-only, Ollama blob imported by reference.
+
+```text
+$ swatantra model add <blob> --name qwen2
+added 'qwen2' (397807936 bytes, 24 layers tensors)
+
+$ swatantra plan qwen2
+fit: CpuOnly (estimate)
+n_gpu_layers: 0 (estimate)
+ctx: 4096
+threads: 4
+weights: ~379 MiB (estimate)
+kv cache: ~48 MiB (estimate)
+overhead: ~512 MiB (estimate)
+estimate: CPU-side need ~939 MiB, 7400 MiB available
+
+$ swatantra chat qwen2 --prompt "Say hello in one short sentence." --max-tokens 32 --temperature 0
+Hello! How can I assist you today?
+```
+
+```text
+$ SWATANTRA_TEST_MODEL=<blob> cargo test -p swr-backend-llamacpp --test real_model -- --ignored --nocapture
+generated: " ______. A. Paris B. London C. Rome D. Berlin\nAnswer"
+test real_model_loads_and_generates ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+```
+
+Real HTTP server:
+
+```text
+$ curl -s http://127.0.0.1:11500/health
+{"status":"ok","model":null,"waiting":0}
+
+$ curl -s http://127.0.0.1:11500/v1/models
+{"object":"list","data":[{"id":"qwen2","object":"model","created":...,"owned_by":"local"}]}
+
+$ curl -s .../v1/chat/completions -d '{"model":"qwen2","messages":[{"role":"user","content":"Say hello in one short sentence."}],"max_tokens":24,"temperature":0}'
+{"id":"chatcmpl-...","object":"chat.completion",...,"content":"Hello! How can I assist you today?","finish_reason":"stop","usage":{"prompt_tokens":36,"completion_tokens":9,"total_tokens":45}}
+
+$ curl -sN .../v1/chat/completions -d '{... "stream":true}'
+data: {"object":"chat.completion.chunk",...,"delta":{"role":"assistant","content":""},"finish_reason":null}
+data: {"object":"chat.completion.chunk",...,"delta":{"content":"Sure"},"finish_reason":null}
+... (SSE chunks continue)
+```
+
 ## Not verified
 
-- Real GGUF model load/generate/tokenization quality (no model file in environment; `SWATANTRA_TEST_MODEL` test not run).
 - GPU offload on CUDA/Vulkan/Metal hardware.
-- Performance/latency/throughput claims (no benchmark run, no real model).
+- Other model architectures/sizes, quantizations, and chat templates beyond the tested Qwen2.5 0.5B Instruct model.
+- Performance/latency/throughput claims (no benchmark run).
 - Windows/macOS behavior.
-- Long-context behavior beyond unit/planner estimates.
+- Long-context behavior (tested at ctx 4096; trained context is 32768).
 
 ## Known gaps / risks
 

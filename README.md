@@ -4,7 +4,7 @@ Personal local-LLM runtime in Rust. v0 imports GGUF models, detects hardware, pl
 
 ## Status
 
-v0 is **TESTED with FakeBackend** for the CLI, HTTP API, queue/cancellation, and worker supervision/protocol paths. It is **IMPLEMENTED (untested with a real model in this session)** for real llama.cpp loading/generation; the real-model e2e test exists but is `#[ignore]` and was not run because no GGUF model file is available in this environment. See [`docs/STATUS.md`](docs/STATUS.md).
+v0 is **TESTED with a real model** on CPU: Qwen2.5 0.5B Instruct (GGUF, 24 layers, 397 MB) loaded and generated through the real `swatantra-worker`, both via the CLI and the HTTP API (non-stream and SSE stream). It is also **TESTED with FakeBackend** for the CLI, HTTP API, queue/cancellation, and worker supervision/protocol paths. GPU offload, long-context behavior, and performance/quality claims are **NOT verified**. See [`docs/STATUS.md`](docs/STATUS.md).
 
 ## Workspace
 
@@ -16,7 +16,7 @@ v0 is **TESTED with FakeBackend** for the CLI, HTTP API, queue/cancellation, and
 | `swr-planner` | VRAM/KV/overhead estimates and offload plan | TESTED (unit) |
 | `swr-registry` | `$SWATANTRA_HOME` model registry | TESTED (unit, tempdir) |
 | `swr-backend-fake` | deterministic backend for tests | TESTED (unit) |
-| `swr-backend-llamacpp` | llama.cpp worker + supervision | TESTED with FakeBackend worker mode; real model NOT verified |
+| `swr-backend-llamacpp` | llama.cpp worker + supervision | TESTED with real model (Qwen2.5 0.5B Instruct, CPU); fake-worker mode also tested |
 | `swr-server` | axum OpenAI-compatible `/v1/*` | TESTED with FakeBackend |
 | `swatantra-cli` | `detect/model/plan/chat/serve` | TESTED with FakeBackend / temp HOME |
 
