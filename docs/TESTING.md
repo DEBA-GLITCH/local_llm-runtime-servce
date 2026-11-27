@@ -23,12 +23,13 @@ cargo build --workspace --release
 - `swr-hw`: `nvidia-smi` parser, `lspci` parser, detect smoke test (never panics, reports platform/cores/RAM).
 - `swr-planner`: KV formula, overhead, full/partial/cpu-only/no-fit, missing metadata, overrides, negative ngl, unknown-confidence GPU ignored.
 - `swr-registry`: add/list/inspect/rm, duplicate, missing file, invalid GGUF rejected before save, stale re-validation, copy mode, schema mismatch, default slug name.
+- `swr-registry::ollama`: library and `hf.co/...` manifest layouts, `:latest` defaulting, registry-port parsing, missing model lists what is available, missing blob, manifest without weights, path-traversal digest rejection, no-store error, `OLLAMA_MODELS` precedence, model listing.
 
 ### Integration tests (FakeBackend / fake worker mode)
 
 - `swr-server/tests/http_api.rs`: non-stream completion shape + auto-load, SSE chunks + `[DONE]`, unknown model 404, unsupported `tools` 400, queue-full 429, stream drop cancels generation, health/models.
 - `swr-backend-llamacpp/tests/worker_protocol.rs`: real worker binary in `SWATANTRA_FAKE_WORKER=1` mode; handshake/load/generate, cancel, kill -9 during generation reports error, next request respawns and reloads.
-- `apps/swatantra-cli/tests/cli.rs`: `detect --json`, model add/list/inspect/rm round-trip, plan estimate text, `chat --fake`, `serve --fake` health check. Each test uses isolated `SWATANTRA_HOME`.
+- `apps/swatantra-cli/tests/cli.rs`: `detect --json`, model add/list/inspect/rm round-trip, `model add-ollama` from a synthetic Ollama store (by reference and `--copy`), plan estimate text, `chat --fake`, `serve --fake` health check. Each test uses isolated `SWATANTRA_HOME`.
 
 ### Real-model e2e (ran in this session)
 

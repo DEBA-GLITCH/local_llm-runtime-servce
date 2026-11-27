@@ -14,11 +14,11 @@ v0 is **TESTED with a real model** on CPU: Qwen2.5 0.5B Instruct (GGUF, 24 layer
 | `swr-hw` | CPU/RAM/GPU detection, confidence-tagged facts | TESTED (unit) |
 | `swr-gguf` | bounds-checked GGUF metadata parser | TESTED (unit + malformed/truncation/random) |
 | `swr-planner` | VRAM/KV/overhead estimates and offload plan | TESTED (unit) |
-| `swr-registry` | `$SWATANTRA_HOME` model registry | TESTED (unit, tempdir) |
+| `swr-registry` | `$SWATANTRA_HOME` model registry + Ollama store import | TESTED (unit, tempdir) |
 | `swr-backend-fake` | deterministic backend for tests | TESTED (unit) |
 | `swr-backend-llamacpp` | llama.cpp worker + supervision | TESTED with real model (Qwen2.5 0.5B Instruct, CPU); fake-worker mode also tested |
 | `swr-server` | axum OpenAI-compatible `/v1/*` | TESTED with FakeBackend |
-| `swatantra-cli` | `detect/model/plan/chat/serve` | TESTED with FakeBackend / temp HOME |
+| `swatantra-cli` | `detect/model/plan/chat/serve` | TESTED with FakeBackend / temp HOME; `model add-ollama` tested against a real Ollama store |
 
 ## Build
 
@@ -38,6 +38,7 @@ swatantra detect --json
 
 # Registry
 swatantra model add /path/to/model.gguf --name my-model
+swatantra model add-ollama dolphin-mistral:latest --name dolphin
 swatantra model list --json
 swatantra model inspect my-model
 swatantra model rm my-model
@@ -54,6 +55,21 @@ swatantra chat my-model --fake --prompt "hello"
 # Serve OpenAI-compatible API (loopback by default)
 swatantra serve --host 127.0.0.1 --port 11500
 ```
+
+## Importing models Ollama already downloaded
+
+`model add-ollama` resolves an Ollama reference to the GGUF blob in Ollama's
+store and registers it by reference (no copy, no re-download):
+
+```bash
+swatantra model add-ollama llama3.1:8b
+swatantra model add-ollama qwen2.5:0.5b --name qwen
+swatantra model add-ollama dolphin-mistral:latest --copy   # own a copy instead
+```
+
+It searches `$OLLAMA_MODELS`, `/var/lib/ollama`, `~/.ollama/models`, and
+`~/.local/share/ollama/models`. Use `--store <path>` to point at another store.
+A missing model error lists what that store actually contains.
 
 ## HTTP API (v0)
 

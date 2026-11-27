@@ -6,9 +6,11 @@
 //! copies the file under `$SWATANTRA_HOME/models/` instead.
 
 pub mod home;
+pub mod ollama;
 pub mod registry;
 pub mod slug;
 
 pub use home::{default_home, registry_path};
+pub use ollama::{OllamaError, OllamaModel};
 pub use registry::{ModelEntry, Registry, RegistryData, RegistryError, SCHEMA_VERSION};
 pub use slug::slugify;

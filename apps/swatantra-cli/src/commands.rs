@@ -67,6 +67,41 @@ pub fn model(args: ModelArgs) -> Result<()> {
             );
             Ok(())
         }
+        ModelCommand::AddOllama(add) => {
+            let stores = match &add.store {
+                Some(store) => vec![store.clone()],
+                None => swr_registry::ollama::default_stores(),
+            };
+            let resolved = swr_registry::ollama::resolve_in(&stores, &add.model)
+                .with_context(|| format!("could not resolve Ollama model '{}'", add.model))?;
+
+            let default_name = ollama_default_name(&resolved.reference);
+            let name = add.name.as_deref().unwrap_or(&default_name);
+            let copy_file_name = format!("{}.gguf", swr_registry::slugify(name));
+
+            let mut registry = Registry::open_default()?;
+            let entry = registry
+                .add_with_file_name(
+                    &resolved.path,
+                    Some(name),
+                    add.copy,
+                    add.hash,
+                    Some(&copy_file_name),
+                )
+                .with_context(|| format!("could not add {:?}", resolved.path))?;
+            println!(
+                "added '{}' from ollama {} ({} bytes, {}{})",
+                entry.name,
+                resolved.reference,
+                entry.size,
+                entry.metadata.block_count.map_or_else(
+                    || "unknown layers".to_string(),
+                    |blocks| format!("{blocks} layers")
+                ),
+                if entry.copied { ", copied" } else { "" }
+            );
+            Ok(())
+        }
         ModelCommand::List(list) => {
             let registry = Registry::open_default()?;
             if list.json {
@@ -204,6 +239,14 @@ pub fn resolve_plan(
         default_ctx,
         overrides,
     ))
+}
+
+/// `dolphin-mistral:latest` becomes `dolphin-mistral`; other tags are kept.
+fn ollama_default_name(reference: &str) -> String {
+    reference
+        .strip_suffix(":latest")
+        .unwrap_or(reference)
+        .to_string()
 }
 
 fn mib(bytes: u64) -> f64 {

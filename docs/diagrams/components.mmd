@@ -13,6 +13,7 @@ flowchart TD
   BE -->|NDJSON stdio| W[swatantra-worker]
   W --> LC[llama.cpp via llama-cpp-bindings]
   REG --> GGUF[swr-gguf parser]
+  OLL[(Ollama store: manifests + blobs)] -. add-ollama resolves blob .-> REG
   PLAN --> HW[swr-hw detect]
   PLAN --> GGUF
   FAKE[swr-backend-fake] -. tests .-> SRV

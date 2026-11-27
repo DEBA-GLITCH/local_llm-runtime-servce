@@ -47,6 +47,8 @@ pub struct ModelArgs {
 pub enum ModelCommand {
     /// Register a GGUF file.
     Add(ModelAddArgs),
+    /// Register a model that Ollama has already downloaded.
+    AddOllama(ModelAddOllamaArgs),
     /// List registered models.
     List(ModelListArgs),
     /// Show one model's metadata.
@@ -68,6 +70,24 @@ pub struct ModelAddArgs {
     /// Compute a SHA-256 while adding (slower, but records the hash).
     #[arg(long)]
     pub hash: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct ModelAddOllamaArgs {
+    /// Ollama model reference, e.g. `llama3.1:8b` or `qwen2.5:0.5b`.
+    pub model: String,
+    /// Name to register it under (default: derived from the reference).
+    #[arg(long)]
+    pub name: Option<String>,
+    /// Copy the blob into $SWATANTRA_HOME/models instead of referencing it.
+    #[arg(long)]
+    pub copy: bool,
+    /// Compute a SHA-256 while adding (slower, but records the hash).
+    #[arg(long)]
+    pub hash: bool,
+    /// Ollama store to search instead of the default locations.
+    #[arg(long)]
+    pub store: Option<PathBuf>,
 }
 
 #[derive(Debug, Args)]

@@ -11,6 +11,7 @@ Honesty legend: `NOT STARTED | IMPLEMENTED (untested) | TESTED with FakeBackend 
 | Hardware detection (`sysinfo`, `nvidia-smi`, `lspci`) | TESTED (unit) | Parsers unit-tested; `detect()` smoke test passes on this machine. No NVIDIA GPU present; detection reports no GPU. |
 | Planner (KV/overhead/offload/fits/overrides) | TESTED (unit) | Table-driven tests for full/partial/cpu-only/no-fit, missing metadata, overrides, negative `--ngl`, unknown-confidence GPU ignored. Estimates only. |
 | Registry (`$SWATANTRA_HOME`, schema v1, add/list/inspect/rm, copy/hash/revalidate) | TESTED (unit, tempdir) | Invalid GGUF rejected before save; stale file detected by size/mtime; copy mode deletes copied file on rm. |
+| Ollama import (`model add-ollama`) | TESTED (unit + real store) | Resolves `name[:tag]` through Ollama manifests to the weights blob, supports `manifests/` and `manifests-v2/`, `hf.co/...` references, `--store`, `--copy`, `--hash`. Ran against the real `/var/lib/ollama` store (`dolphin-mistral:latest`). |
 | Worker protocol (NDJSON, version handshake) | TESTED with FakeBackend | Real worker binary exercised in fake mode. |
 | Worker supervision (spawn, cancel, crash recovery, reload) | TESTED with FakeBackend | `kill -9` during generation produces error; next generation respawns and reloads last model. |
 | Fake backend | TESTED (unit) | Deterministic, cancel-aware, configurable delay/fail-next. |
@@ -58,10 +59,10 @@ test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
 test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s  (swr-gguf)
 test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s  (swr-hw)
 test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s  (swr-planner)
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s  (swr-registry)
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s  (swr-registry)
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s   (swr-server lib)
 test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s   (swr-server http_api)
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s   (swatantra-cli)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s   (swatantra-cli)
 Doc-tests: all 0 passed / 0 failed across workspace crates.
 ```
 

@@ -1,5 +1,6 @@
 //! CLI integration tests. Each test uses its own temporary `SWATANTRA_HOME`.
 
+use std::fs;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
@@ -34,6 +35,31 @@ fn write_model(dir: &Path) -> PathBuf {
     )
     .expect("write synthetic model");
     path
+}
+
+/// Build a minimal Ollama store: one manifest plus the weights blob.
+fn write_ollama_store(root: &Path, model: &Path, name: &str, tag: &str) -> PathBuf {
+    let hex = "a".repeat(64);
+    let blob = root.join("blobs").join(format!("sha256-{hex}"));
+    fs::create_dir_all(blob.parent().expect("blob parent")).expect("mkdir blobs");
+    fs::copy(model, &blob).expect("copy blob");
+
+    let manifest = root
+        .join("manifests")
+        .join("registry.ollama.ai")
+        .join("library")
+        .join(name)
+        .join(tag);
+    fs::create_dir_all(manifest.parent().expect("manifest parent")).expect("mkdir manifest");
+    let size = fs::metadata(&blob).expect("blob metadata").len();
+    fs::write(
+        &manifest,
+        format!(
+            r#"{{"schemaVersion":2,"layers":[{{"mediaType":"application/vnd.ollama.image.model","digest":"sha256:{hex}","size":{size}}}]}}"#
+        ),
+    )
+    .expect("write manifest");
+    blob
 }
 
 fn register(home: &Path, model: &Path) {
@@ -126,6 +152,86 @@ fn model_add_list_inspect_rm_round_trip() {
         .expect("run model list");
     let value: Value = serde_json::from_slice(&list.stdout).expect("registry json");
     assert!(value["models"].as_array().expect("models").is_empty());
+}
+
+#[test]
+fn model_add_ollama_registers_the_store_blob() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let home = dir.path().join("home");
+    let store = dir.path().join("ollama");
+    let model = write_model(dir.path());
+    let blob = write_ollama_store(&store, &model, "tiny", "latest");
+
+    // No --name: the default comes from the Ollama reference, not the blob name.
+    let output = command(&home)
+        .args(["model", "add-ollama", "tiny", "--store"])
+        .arg(&store)
+        .output()
+        .expect("run model add-ollama");
+    assert!(
+        output.status.success(),
+        "model add-ollama failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let text = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        text.contains("added 'tiny' from ollama tiny:latest"),
+        "stdout: {text}"
+    );
+
+    let list = command(&home)
+        .args(["model", "list", "--json"])
+        .output()
+        .expect("run model list");
+    let value: Value = serde_json::from_slice(&list.stdout).expect("registry json");
+    assert_eq!(value["models"][0]["name"], "tiny");
+    assert_eq!(value["models"][0]["metadata"]["block_count"], 16);
+    assert_eq!(
+        value["models"][0]["path"].as_str().expect("path"),
+        blob.canonicalize()
+            .expect("canonical blob")
+            .to_str()
+            .expect("utf8 path")
+    );
+}
+
+#[test]
+fn model_add_ollama_copy_uses_a_readable_file_name() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let home = dir.path().join("home");
+    let store = dir.path().join("ollama");
+    let model = write_model(dir.path());
+    let blob = write_ollama_store(&store, &model, "tiny", "latest");
+
+    let output = command(&home)
+        .args(["model", "add-ollama", "tiny:latest", "--store"])
+        .arg(&store)
+        .args(["--name", "tiny", "--copy"])
+        .output()
+        .expect("run model add-ollama --copy");
+    assert!(
+        output.status.success(),
+        "model add-ollama --copy failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+
+    let list = command(&home)
+        .args(["model", "list", "--json"])
+        .output()
+        .expect("run model list");
+    let value: Value = serde_json::from_slice(&list.stdout).expect("registry json");
+    assert_eq!(value["models"][0]["copied"], true);
+    let copied = home.join("models").join("tiny.gguf");
+    assert_eq!(
+        value["models"][0]["path"].as_str().expect("path"),
+        copied
+            .canonicalize()
+            .expect("canonical copy")
+            .to_str()
+            .expect("utf8 path")
+    );
+    assert!(copied.exists(), "copied file should exist");
+    assert!(blob.exists(), "the Ollama blob must not be moved");
 }
 
 #[test]

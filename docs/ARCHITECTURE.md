@@ -30,7 +30,7 @@ flowchart LR
 | `swr-hw` | CPU/RAM via `sysinfo`, NVIDIA VRAM via `nvidia-smi`, best-effort `lspci`, confidence tags |
 | `swr-gguf` | bounds-checked GGUF v2/v3 header/metadata/tensor-descriptor parse; no tensor data read |
 | `swr-planner` | pure estimate: weights=file size, KV from metadata, overhead=max(10%,512MiB), per-layer offload, fits/reasons |
-| `swr-registry` | `$SWATANTRA_HOME/registry.json` schema v1, add/list/inspect/rm, reference or copy, SHA-256 optional, re-validation |
+| `swr-registry` | `$SWATANTRA_HOME/registry.json` schema v1, add/list/inspect/rm, reference or copy, SHA-256 optional, re-validation; resolves Ollama manifests to weight blobs (`model add-ollama`) |
 | `swr-backend-fake` | deterministic in-process backend for tests |
 | `swr-backend-llamacpp` | `LlamaCppBackend`/`WorkerHandle` supervisor + `swatantra-worker` binary; fake mode via `SWATANTRA_FAKE_WORKER=1` |
 | `swr-server` | axum routes, SSE, bounded FIFO queue/429, auto-load, cancel-on-disconnect |

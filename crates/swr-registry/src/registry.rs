@@ -152,6 +152,21 @@ impl Registry {
         copy: bool,
         hash: bool,
     ) -> Result<ModelEntry, RegistryError> {
+        self.add_with_file_name(path, name, copy, hash, None)
+    }
+
+    /// Like [`Registry::add`], but a copied file is stored as
+    /// `<home>/models/<file_name>` instead of keeping the source file name.
+    ///
+    /// Used by `model add-ollama`, whose source blobs are named `sha256-<hex>`.
+    pub fn add_with_file_name(
+        &mut self,
+        path: impl AsRef<Path>,
+        name: Option<&str>,
+        copy: bool,
+        hash: bool,
+        copy_file_name: Option<&str>,
+    ) -> Result<ModelEntry, RegistryError> {
         let source = path.as_ref();
         if !source.is_file() {
             return Err(RegistryError::MissingFile(source.to_path_buf()));
@@ -182,10 +197,12 @@ impl Registry {
         let final_path = if copy {
             let models_dir = self.home.join("models");
             fs::create_dir_all(&models_dir)?;
-            let file_name = source
-                .file_name()
-                .map(|name| name.to_string_lossy().into_owned())
-                .unwrap_or_else(|| format!("{slug}.gguf"));
+            let file_name = copy_file_name.map(str::to_owned).unwrap_or_else(|| {
+                source
+                    .file_name()
+                    .map(|name| name.to_string_lossy().into_owned())
+                    .unwrap_or_else(|| format!("{slug}.gguf"))
+            });
             let destination = models_dir.join(file_name);
             if destination != source {
                 fs::copy(source, &destination)?;
@@ -447,6 +464,21 @@ mod tests {
             !entry.path.exists(),
             "copied file is deleted with the entry"
         );
+    }
+
+    #[test]
+    fn add_with_file_name_controls_the_copied_file_name() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let model = fixture(dir.path());
+        let home = dir.path().join("home");
+        let mut registry = Registry::open(&home).expect("open");
+        let entry = registry
+            .add_with_file_name(&model, Some("named"), true, false, Some("named.gguf"))
+            .expect("add");
+        assert_eq!(entry.name, "named");
+        assert_eq!(entry.path, home.join("models").join("named.gguf"));
+        assert!(entry.copied);
+        assert!(entry.path.exists());
     }
 
     #[test]
